@@ -12,9 +12,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,10 +47,9 @@ fun IU(
             modifier = Modifier.padding(vertical = 8.dp)
         )
 
-        SeccionMonedas(model
-        )
+        SeccionMonedas(model = model)
 
-        for (name in coffeeViewModel.listaCafes) {
+        for (name in model.listaCafes) {
             BotonesCafes(name = name)
         }
     }
@@ -58,10 +57,11 @@ fun IU(
 
 @Composable
 fun SeccionMonedas(
-
-    model: CoffeeViewModel
+    model: CoffeeViewModel,
+    modifier: Modifier = Modifier
 ) {
-    val saldo = model.saldo.collectAsState().value
+    val saldo by model.saldo.collectAsState()
+    var textoImporte by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
@@ -69,7 +69,7 @@ fun SeccionMonedas(
             .padding(horizontal = 8.dp, vertical = 8.dp)
     ) {
         Text(
-            text = "Saldo actual: ${String.format(Locale.getDefault(), "%.2f", saldo)} €",
+            text = "Saldo actual: ${String.format(Locale.forLanguageTag("es-ES"), "%.2f", saldo)} €",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -78,7 +78,9 @@ fun SeccionMonedas(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
+            TextField(
+                value = textoImporte,
+                onValueChange = { textoImporte = it },
                 label = { Text("Importe (€)") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -87,7 +89,15 @@ fun SeccionMonedas(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            Button(onClick = { model.insertarMoneda() }) {
+            Button(
+                onClick = {
+                    val cantidad = textoImporte.replace(',', '.').toDoubleOrNull()
+                    if (cantidad != null) {
+                        model.insertarMoneda(cantidad)
+                        textoImporte = ""
+                    }
+                }
+            ) {
                 Text("Insertar moneda")
             }
         }
@@ -155,6 +165,6 @@ fun Azucar(
 @Composable
 fun GreetingPreview() {
     CoffeeTheme {
-        IU(coffeeViewModel = CoffeeViewModel())
+        IU(model = CoffeeViewModel())
     }
 }

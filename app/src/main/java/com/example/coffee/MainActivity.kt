@@ -6,7 +6,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels // <-- 1. Import añadido
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -15,8 +15,6 @@ import com.example.coffee.ui.theme.CoffeeTheme
 
 class MainActivity : ComponentActivity() {
 
-    // 2. Instancia del ViewModel añadida
-    private val coffeeViewModel: CoffeeViewModel by viewModels()
     private val model: CoffeeViewModel by viewModels()
     private var tiempoActivo: Long = 0L
     private var tiempoPause: Long = 0L
@@ -28,9 +26,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             CoffeeTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    // 3. Se le pasa el coffeeViewModel a IU()
                     IU(
-                       model,
+                        model = model,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
