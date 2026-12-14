@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +37,10 @@ fun IU(
     model: CoffeeViewModel,
     modifier: Modifier = Modifier
 ) {
+    // Observamos el estado actual de la máquina y el saldo
+    val currentState by model.currentState.collectAsState()
+    val saldo by model.saldo.collectAsState()
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -47,10 +53,64 @@ fun IU(
             modifier = Modifier.padding(vertical = 8.dp)
         )
 
+        // Pantalla informativa del estado actual de la máquina
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = currentState.mensajePantalla,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+
         SeccionMonedas(model = model)
 
-        for (name in model.listaCafes) {
-            BotonesCafes(name = name)
+        // Lista de bebidas (ahora recibe objetos Datos.Bebida)
+        for (bebida in model.listaCafes) {
+            BotonesCafes(
+                bebida = bebida,
+                habilitado = currentState is CoffeeMachineState.E1_Idle && saldo >= bebida.precio,
+                onSelect = { model.seleccionarBebida(bebida) }
+            )
+        }
+
+        // Controles interactivos cuando la máquina pide azúcar (Estado E4)
+        if (currentState is CoffeeMachineState.E4_SeleccionAzucar) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { model.responderQuiereAzucar(true) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Con azúcar")
+                }
+                Button(
+                    onClick = { model.responderQuiereAzucar(false) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Sin azúcar")
+                }
+            }
+        }
+
+        // Selector de cucharadas cuando la máquina está en Estado E6
+        if (currentState is CoffeeMachineState.E6_SeleccionCantidadAzucar) {
+            Azucar(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                onConfirmar = { cucharadas ->
+                    model.confirmarCantidadAzucar(cucharadas)
+                }
+            )
         }
     }
 }
@@ -105,27 +165,38 @@ fun SeccionMonedas(
 }
 
 @Composable
-fun BotonesCafes(name: String, modifier: Modifier = Modifier) {
-    var expanded by remember { mutableStateOf(false) }
-
+fun BotonesCafes(
+    bebida: Datos.Bebida,
+    habilitado: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(vertical = 4.dp, horizontal = 8.dp)
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = name,
-                    modifier = Modifier.weight(1f)
+                    text = bebida.nombre,
+                    style = MaterialTheme.typography.titleMedium
                 )
-                ElevatedButton(onClick = { expanded = !expanded }) {
-                    Text("Select")
-                }
+                Text(
+                    text = "${String.format(Locale.forLanguageTag("es-ES"), "%.2f", bebida.precio)} € • Stock: ${bebida.cantidad}",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
-            if (expanded) {
-                Text("Cafe selecionado: $name")
-                Azucar(modifier = Modifier.padding(top = 16.dp))
+            ElevatedButton(
+                onClick = onSelect,
+                enabled = habilitado
+            ) {
+                Text("Select")
             }
         }
     }
@@ -133,6 +204,7 @@ fun BotonesCafes(name: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun Azucar(
+    onConfirmar: (Int) -> Unit,
     modifier: Modifier = Modifier,
     numeros: List<Int> = listOf(1, 2, 3, 4, 5)
 ) {
@@ -140,7 +212,7 @@ fun Azucar(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Nivel de azucar: $nivelSeleccionado",
+            text = "Nivel de azúcar: $nivelSeleccionado",
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
@@ -157,6 +229,15 @@ fun Azucar(
                     Text(text = "$numero")
                 }
             }
+        }
+
+        Button(
+            onClick = { onConfirmar(nivelSeleccionado) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        ) {
+            Text("Confirmar azúcar")
         }
     }
 }
